@@ -8,6 +8,7 @@ const logger = pino({ name: 'queue-manager' });
 const connection = new IORedis({
   host: process.env.REDIS_HOST || 'localhost',
   port: parseInt(process.env.REDIS_PORT || '6379'),
+  maxRetriesPerRequest: null,
 });
 
 export class QueueManager {
