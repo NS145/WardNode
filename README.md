@@ -9,18 +9,25 @@
 
 ---
 
-## 🌟 The Vision
+## 🎙️ The Executive Summary (Read This for the Presentation!)
 
-In modern DevOps, the "same 20 problems" often account for the majority of incident toil. **WardNode** allows SRE teams to codify their operational knowledge into version-controlled, executable runbooks that fix issues in seconds, not minutes.
+*Use this section as your script when presenting to your professors.*
 
-> [!IMPORTANT]
-> **WardNode** is designed with a "Safety-First" philosophy. It doesn't just run scripts; it evaluates health, respects safe windows, and manages blast radius to ensure automation never makes an incident worse.
+> "In modern cloud systems, incidents are inevitable. But most 'Production P1' incidents are caused by the same 20 known issues—like memory leaks, pod crashes, or connection exhaustion.
+>
+> **The Problem:** Currently, when an alert fires, a human engineer has to wake up, log in, and run the same commands manually. This is slow, error-prone, and causes long downtimes.
+>
+> **The Solution:** WardNode. It is a 'Self-Healing' engine. Instead of waiting for a human, WardNode receives the alert, matches it to a version-controlled **Runbook**, and executes a safe recovery path in milliseconds.
+>
+> **Why it's different:** Unlike simple scripts, WardNode is **Stateful**. It remembers what it did. If a 'Restart' doesn't fix the problem, WardNode detects the failure and automatically pivots to a secondary fix, like 'Scaling the Deployment'.
+>
+> **The Result:** We move from manual, 47-minute MTTR (Mean Time To Recovery) to automated, sub-second remediation."
 
 ---
 
-## 🏗️ How It Works
+## 🏗️ How It Works (The "Brain")
 
-WardNode follows a robust, event-driven architecture to ensure reliability even during infrastructure instability.
+WardNode uses an event-driven architecture to ensure high availability and safety.
 
 ```mermaid
 graph TD
@@ -28,119 +35,71 @@ graph TD
     B --> C{Trigger Matcher}
     C -->|No Match| D[Log & Ignore]
     C -->|Match| E[Safety Gate]
-    E -->|Wait/Block| F[Safety Violation]
-    E -->|Approved| G[(BullMQ / Redis)]
+    E -->|Approved| G[(BullMQ / Redis Queue)]
     G --> H[Execution Engine]
     H --> I{Step Runner}
     I -->|Action| J[K8s / HTTP / API]
     J -->|Output| K[Context Propagation]
     K -->|Next Step| I
-    I -->|Finish| L[Audit Log & Notify]
+    I -->|Finish| L[Immutable Audit Log]
 ```
 
 ---
 
-## 🚀 Key Features
+## 🌟 Core Technical Innovations
 
-### 1. Declarative Runbooks
-Define recovery logic in version-controlled YAML files. Our schema is strictly validated against a JSON Schema at load-time to ensure your automation is always syntactically correct.
+### 1. Declarative Runbooks (Infrastructure as Code)
+Recovery logic is defined in YAML, not hardcoded. This allows teams to version-control their operations knowledge in Git, just like their source code.
 
-### 2. Context-Aware Execution
-WardNode isn't a simple script runner. It maintains an **Execution Context**, allowing Step N+1 to make decisions based on the output or status of Step N.
+### 2. Context-Aware "Branching" Logic
+WardNode maintains an **Execution Context**. This allows the engine to make real-time decisions: *"If Step A failed, then execute Step B; otherwise, notify the team."* This is the core of "Self-Healing."
 
-### 3. Distributed Safety Gate
-- **Safe Windows**: Restrict destructive actions to specific time ranges.
-- **Mutex Locking**: Ensure only one runbook is modifying a specific resource (e.g., a DB) at any time.
-- **Cooldowns**: Prevent "flapping" by enforcing wait times between consecutive runs of the same runbook.
+### 3. Distributed Safety Guardrails
+Automation is dangerous without control. WardNode includes:
+- **Safe Windows**: Restrict destructive actions to approved business hours.
+- **Mutex Locking**: Prevents two runbooks from modifying the same database simultaneously.
+- **Cooldown Periods**: Prevents "flapping" by enforcing a wait-time between automated fixes.
 
 ---
 
-## 🛠️ Built-in Step Types
+## 🛠️ Step Library
 
-| Action | Category | Description |
+| Action | Category | Engineering Impact |
 | :--- | :--- | :--- |
-| `restart_pod` | **K8s** | Deletes pods matching a selector to trigger a restart. |
-| `scale_deployment` | **K8s** | Adjusts replica counts (e.g., `+1` or fixed value). |
-| `check_health` | **HTTP** | Verifies service health via status codes or body content. |
-| `call_api` | **Generic** | Makes REST calls (POST, PUT, DELETE) to external tools. |
-| `run_script` | **Custom** | Executes shell scripts for legacy or complex logic. |
-| `send_notification`| **Notify** | Sends summaries to Slack, PagerDuty, or MS Teams. |
+| `restart_pod` | **K8s** | Automates the most common fix for memory leaks/deadlocks. |
+| `scale_deployment` | **K8s** | Handles sudden traffic spikes without human intervention. |
+| `check_health` | **HTTP** | Validates if a fix actually worked before finishing. |
+| `call_api` | **Generic** | Integrates with any cloud tool (AWS, GCP, Datadog). |
+| `send_notification`| **Notify** | Ensures humans are kept in the loop with a full execution trace. |
 
 ---
 
-## 📖 Anatomy of a Runbook
+## 🏁 Presentation Demos
 
-```yaml
-apiVersion: wardnode/v1
-kind: Runbook
-metadata:
-  name: high-memory-restart
-  namespace: production
-trigger:
-  source: alertmanager
-  match:
-    alertname: HighMemoryUsage
-    service: api-gateway
-safety:
-  safe_window: "09:00-21:00 UTC"
-  cooldown: 5m
-  mutex_key: "api-gateway-lock"
-steps:
-  - id: restart-pod
-    action: restart_pod
-    params:
-      namespace: production
-      selector: "app=api-gateway"
-    on_failure: continue # Move to next step even if this fails
+*Run these commands during your presentation to show the engine's 'intelligence'.*
 
-  - id: verify-health
-    action: check_health
-    params:
-      endpoint: "http://api-gateway/health"
-    depends_on: restart-pod
-
-  - id: emergency-scale
-    action: scale_deployment
-    params:
-      deployment: api-gateway
-      replicas: "+1"
-    condition: "steps['verify-health'].status == 'failed'"
-```
-
----
-
-## 🏁 Quick Start & Demo
-
-### 1. Launch Environment
+### Demo 1: The Success Path (Standard Recovery)
+*Explain: "Here, WardNode restarts the pod and confirms it's healthy. It skips unnecessary scaling steps."*
 ```bash
-docker-compose up -d
-npm install
+.\node_modules\.bin\ts-node --transpile-only tests/simulation.ts
 ```
 
-### 2. Run Simulations (No Infrastructure Required)
-We've built a simulation layer so you can see the engine's "brain" in action without needing a live K8s cluster:
-
-- **Standard Run**: `.\node_modules\.bin\ts-node --transpile-only tests/simulation.ts`
-- **Self-Healing Demo**: `.\node_modules\.bin\ts-node --transpile-only tests/simulation-failure.ts`
+### Demo 2: The Self-Healing Pivot (Intelligent Recovery)
+*Explain: "In this scenario, the restart failed. Watch how WardNode detects the failure and automatically decides to scale the service to maintain availability."*
+```bash
+.\node_modules\.bin\ts-node --transpile-only tests/simulation-failure.ts
+```
 
 ---
 
-## 📈 Impact Analysis
+## 📈 Impact Summary
 
 | Metric | Manual SRE | WardNode |
 | :--- | :--- | :--- |
-| **Response Time** | 5 - 15 Minutes | < 200 Milliseconds |
-| **Consistency** | Human-variable | 100% Deterministic |
-| **Audit Trail** | Manual Log/Slack | Immutable MongoDB Trace |
-| **Blast Radius** | High (Human Error) | Low (Engineered Guardrails) |
-
----
-
-## 🗺️ Roadmap
-
-- [x] **Phase 1**: Core Engine & K8s/HTTP Executors.
-- [ ] **Phase 2**: Prometheus Metrics Exporter & Slack Integration.
-- [ ] **Phase 3**: AI-Suggested Runbooks (GPT-4o) & Multi-Tenant RBAC.
+| **Response Speed** | 5 - 15 Minutes | **< 200 Milliseconds** |
+| **Reliability** | Human-variable | **100% Deterministic** |
+| **Audit Trail** | Manual Slack updates | **Immutable Database Trace** |
+| **Operational Risk** | High (Fatigue/Typos) | **Low (Safety Guardrails)** |
 
 ---
 
