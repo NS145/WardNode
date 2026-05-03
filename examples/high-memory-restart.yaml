@@ -1,0 +1,53 @@
+apiVersion: wardnode/v1
+kind: Runbook
+metadata:
+  name: high-memory-restart
+  namespace: fintech-client-a
+  owner: sre-team
+  approved_by: staff-engineer
+  tags: [memory, api-gateway, auto-approved]
+
+trigger:
+  source: alertmanager
+  match:
+    alertname: HighMemoryUsage
+    severity: critical
+    service: api-gateway
+
+safety:
+  safe_window: "09:00-23:00 IST"
+  cooldown: 10m
+  max_runs_per_hour: 3
+  dry_run: false
+  mutex_key: "api-gateway-restarts"
+
+steps:
+  - id: restart-pod
+    action: restart_pod
+    params:
+      namespace: production
+      selector: "app=api-gateway"
+    timeout: 60s
+    retry:
+      attempts: 2
+      backoff: 10s
+    on_failure: continue
+
+  - id: health-check
+    action: check_health
+    params:
+      endpoint: "http://api-gateway/health"
+      expect_status: 200
+      expect_body: '{"status":"ok"}'
+    depends_on: restart-pod
+    on_failure: continue
+
+  - id: scale-if-unhealthy
+    action: call_api
+    params:
+      url: "http://autoscaler/scale"
+      method: "POST"
+      body:
+        service: "api-gateway"
+        replicas: "+1"
+    condition: "steps['health-check'].status == 'failed'"

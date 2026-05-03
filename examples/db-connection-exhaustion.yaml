@@ -1,0 +1,31 @@
+apiVersion: wardnode/v1
+kind: Runbook
+metadata:
+  name: db-connection-exhaustion
+  namespace: e-commerce
+  owner: dba-team
+trigger:
+  source: alertmanager
+  match:
+    alertname: DatabaseConnectionsHigh
+    service: postgres-main
+steps:
+  - id: check-active-queries
+    action: call_api
+    params:
+      url: "http://db-monitor/queries/active"
+      method: "GET"
+  - id: kill-long-running-queries
+    action: call_api
+    params:
+      url: "http://db-monitor/queries/kill"
+      method: "POST"
+      body:
+        max_duration: "5m"
+    condition: "steps['check-active-queries'].output.count > 100"
+  - id: notify-dbas
+    action: send_notification
+    params:
+      channel: slack
+      target: "#dba-alerts"
+      message: "Killed long running queries on postgres-main due to connection exhaustion."

@@ -1,0 +1,20 @@
+apiVersion: wardnode/v1
+kind: Runbook
+metadata:
+  name: disk-pressure-cleanup
+  namespace: infrastructure
+trigger:
+  source: alertmanager
+  match:
+    alertname: DiskPressure
+    device: /var/lib/docker
+steps:
+  - id: prune-docker
+    action: run_script
+    params:
+      command: "docker system prune -af --volumes"
+  - id: check-disk-space
+    action: run_script
+    params:
+      command: "df -h /var/lib/docker | awk 'NR==2 {print $5}'"
+    depends_on: prune-docker

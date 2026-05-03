@@ -1,0 +1,25 @@
+apiVersion: wardnode/v1
+kind: Runbook
+metadata:
+  name: pod-crash-loop-fix
+  namespace: healthtech-client-b
+trigger:
+  source: alertmanager
+  match:
+    alertname: KubePodCrashLooping
+    severity: critical
+steps:
+  - id: rollback-deploy
+    action: rollback_deploy
+    params:
+      deployment: "{{trigger.labels.deployment}}"
+      namespace: "{{trigger.labels.namespace}}"
+    retry:
+      attempts: 1
+      backoff: 1m
+  - id: notify-devs
+    action: send_notification
+    params:
+      channel: slack
+      target: "#dev-team"
+      message: "Rolled back {{trigger.labels.deployment}} due to crash loop."

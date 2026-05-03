@@ -1,0 +1,22 @@
+apiVersion: wardnode/v1
+kind: Runbook
+metadata:
+  name: high-error-rate-scaling
+  namespace: global-prod
+trigger:
+  source: alertmanager
+  match:
+    alertname: HighErrorRate
+    service: checkout-service
+steps:
+  - id: scale-up
+    action: scale_deployment
+    params:
+      deployment: checkout-service
+      replicas: "+2"
+  - id: check-errors-again
+    action: check_health
+    params:
+      endpoint: "http://checkout-service/metrics"
+      expect_body: 'error_rate < 0.05'
+    depends_on: scale-up
