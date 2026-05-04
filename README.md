@@ -11,8 +11,6 @@
 
 ## 🎙️ The Executive Summary 
 
-*Use this section as your script when presenting to your professors.*
-
 > "In modern cloud systems, incidents are inevitable. But most 'Production P1' incidents are caused by the same 20 known issues—like memory leaks, pod crashes, or connection exhaustion.
 >
 > **The Problem:** Currently, when an alert fires, a human engineer has to wake up, log in, and run the same commands manually. This is slow, error-prone, and causes long downtimes.
