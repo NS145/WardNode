@@ -9,7 +9,7 @@
 
 ---
 
-## 🎙️ The Executive Summary (Read This for the Presentation!)
+## 🎙️ The Executive Summary 
 
 *Use this section as your script when presenting to your professors.*
 
@@ -25,7 +25,7 @@
 
 ---
 
-## 🏗️ How It Works (The "Brain")
+## 🏗️ The "Brain"
 
 WardNode uses an event-driven architecture to ensure high availability and safety.
 
